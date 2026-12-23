@@ -1,0 +1,40 @@
+name: Terraform AWS
+on:
+  pull_request:
+    paths: ['**/*.tf', '.github/workflows/terraform.yml']
+  push:
+    branches: [main]
+    paths: ['**/*.tf', '.github/workflows/terraform.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: terraform-production
+  cancel-in-progress: false
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    env:
+      TF_IN_AUTOMATION: 'true'
+      TF_VAR_public_key: ${{ secrets.EC2_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.9.8'
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-south-1
+      - name: Init
+        run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="key=demo/terraform.tfstate" -backend-config="region=ap-south-1" -backend-config="encrypt=true" -backend-config="dynamodb_table=${{ vars.TF_LOCK_TABLE }}"
+      - name: Format
+        run: terraform fmt -check -recursive
+      - name: Validate
+        run: terraform validate
+      - name: Plan
+        run: terraform plan -input=false -out=tfplan
+      - name: Apply
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: terraform apply -input=false -auto-approve tfplan
