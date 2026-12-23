@@ -17,3 +17,4 @@ No inbound security group rules are enabled. Use AWS Systems Manager Session Man
 **Costs:** EC2, EBS, and public IPv4 may incur AWS charges. Destroy resources when no longer needed with `terraform destroy` using the same backend and credentials.
 
 **Production improvements:** Pin action SHAs, restrict IAM permissions and rotate access keys, require GitHub environment approval for apply, and consider S3 native lockfile backend for newer Terraform versions.
+test
